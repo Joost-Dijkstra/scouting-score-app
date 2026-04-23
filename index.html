@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Scouting Score App</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <section id="authShell" class="auth-shell">
+    <div class="auth-card">
+      <p class="eyebrow">Online samenwerken</p>
+      <h1 class="auth-title">Log in om tijden te delen</h1>
+      <p class="auth-copy">Iedereen werkt dan in dezelfde online scorelijst. Alleen de originele invoerder kan een bestaande tijd nog aanpassen.</p>
+
+      <div id="setupNotice" class="setup-notice hidden">
+        <h2>Supabase koppelen</h2>
+        <p>Vul eerst je Supabase project-URL en anon key in bovenin <code>app.js</code>. Daarna kunnen meerdere mensen tegelijk in dezelfde app werken.</p>
+        <p class="muted">Je hebt ook het SQL-bestand <code>supabase-setup.sql</code> nodig om de tabellen en rechten aan te maken.</p>
+      </div>
+
+      <form id="loginForm" class="auth-form">
+        <label class="field">
+          <span>Naam</span>
+          <input id="loginNameInput" type="text" placeholder="Bijv. Joost" autocomplete="username" required>
+        </label>
+        <label class="field">
+          <span>Wachtwoord</span>
+          <input id="loginPasswordInput" type="password" value="CC2026" autocomplete="current-password" required>
+        </label>
+        <button id="loginBtn" type="submit" class="primary-button auth-button">Inloggen</button>
+      </form>
+
+      <p id="authFeedback" class="status-banner">Log in met je naam en het afgesproken wachtwoord.</p>
+    </div>
+  </section>
+
+  <div class="app-shell">
+    <header class="hero">
+      <div>
+        <p class="eyebrow">Scouting spelactiviteit</p>
+        <h1>Tijdscores & klassementen</h1>
+        <p class="hero-copy">Voer per groepje snel tijden in en bekijk direct alle ranglijsten, winnaars en export.</p>
+      </div>
+      <div class="hero-side">
+        <div class="hero-badge">
+          <span id="heroTeamCount">6</span>
+          <small>groepjes</small>
+        </div>
+        <div class="session-card">
+          <strong id="sessionNameLabel">Offline</strong>
+          <span id="syncStatusLabel">Nog niet gekoppeld</span>
+          <button id="logoutBtn" type="button" class="secondary-button hidden">Uitloggen</button>
+        </div>
+      </div>
+    </header>
+
+    <nav class="tab-bar" aria-label="Hoofdnavigatie">
+      <button class="tab-button active" data-tab="settings">Instellingen</button>
+      <button class="tab-button" data-tab="input">Invoer</button>
+      <button class="tab-button" data-tab="leaderboards">Klassementen</button>
+      <button class="tab-button" data-tab="games">Per spel</button>
+      <button class="tab-button" data-tab="export">Export</button>
+    </nav>
+
+    <main>
+      <section class="tab-panel active" id="tab-settings">
+        <div class="card">
+          <div class="section-heading">
+            <div>
+              <h2>Opzet</h2>
+              <p>Pas groepjes en spellen aan voor deze activiteit.</p>
+            </div>
+            <div class="button-row compact">
+              <button id="sampleDataBtn" class="secondary-button">Voorbeelddata</button>
+              <button id="resetBtn" class="danger-button">Reset alles</button>
+            </div>
+          </div>
+
+          <div class="settings-grid">
+            <label class="field">
+              <span>Aantal groepjes</span>
+              <div class="inline-controls">
+                <input id="teamCountInput" type="number" min="1" max="30">
+                <button id="applyTeamCountBtn" class="primary-button">Toepassen</button>
+              </div>
+            </label>
+
+            <label class="field">
+              <span>Aantal spellen</span>
+              <div class="inline-controls">
+                <input id="gameCountInput" type="number" min="1" max="30">
+                <button id="applyGameCountBtn" class="primary-button">Toepassen</button>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-heading">
+            <div>
+              <h2>Groepjes</h2>
+              <p>Geef ieder groepje een eigen naam.</p>
+            </div>
+          </div>
+          <div id="teamNameList" class="stack-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="section-heading">
+            <div>
+              <h2>Spellen</h2>
+              <p>Pas de spelnamen aan als dat nodig is.</p>
+            </div>
+          </div>
+          <div id="gameNameList" class="stack-list"></div>
+        </div>
+      </section>
+
+      <section class="tab-panel" id="tab-input">
+        <div class="card">
+          <div class="section-heading">
+            <div>
+              <h2>Tijden invoeren</h2>
+              <p>Ondersteunt <strong>mm:ss</strong> en losse seconden, bijvoorbeeld <strong>1:24</strong> of <strong>84</strong>.</p>
+            </div>
+          </div>
+          <p class="status-banner" id="inputFeedback">Voer tijden in per groepje en spel. Wijzigingen worden automatisch opgeslagen.</p>
+        </div>
+        <div id="inputTeamsContainer" class="team-cards"></div>
+      </section>
+
+      <section class="tab-panel" id="tab-leaderboards">
+        <div class="insight-strip" id="leaderboardHighlights"></div>
+
+        <div class="leaderboard-grid">
+          <div class="card">
+            <div class="section-heading">
+              <div>
+                <h2>Snelste totaaltijd</h2>
+                <p>Lagere tijd is beter.</p>
+              </div>
+            </div>
+            <div id="totalLeaderboard" class="ranking-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="section-heading">
+              <div>
+                <h2>Meeste spellen gewonnen</h2>
+                <p>Gelijke winnaars tellen allebei mee.</p>
+              </div>
+            </div>
+            <div id="winsLeaderboard" class="ranking-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="section-heading">
+              <div>
+                <h2>Puntenklassement</h2>
+                <p>Plek 1 krijgt het meeste punten.</p>
+              </div>
+            </div>
+            <div id="pointsLeaderboard" class="ranking-list"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-heading">
+            <div>
+              <h2>Grafisch overzicht</h2>
+              <p>Vergelijk teams snel met balkjes per klassement.</p>
+            </div>
+          </div>
+          <div id="leaderboardCharts" class="chart-grid"></div>
+        </div>
+
+        <div class="card">
+          <div class="section-heading">
+            <div>
+              <h2>Overzicht alle tijden</h2>
+              <p>Originele invoer blijft zichtbaar, inclusief niet gehaald.</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table id="timesOverviewTable"></table>
+          </div>
+        </div>
+      </section>
+
+      <section class="tab-panel" id="tab-games">
+        <div id="perGameContainer" class="per-game-grid"></div>
+      </section>
+
+      <section class="tab-panel" id="tab-export">
+        <div class="card export-hero-card">
+          <div class="section-heading">
+            <div>
+              <h2>PDF export</h2>
+              <p>Maak een verzorgd overzicht met teams, spellen, tijden, klassementen en winnaars.</p>
+            </div>
+            <button id="exportPdfBtn" class="primary-button">Exporteer naar PDF</button>
+          </div>
+          <p class="status-banner" id="exportFeedback">De PDF wordt opgebouwd uit de actuele gegevens in deze app.</p>
+          <div id="exportSummary" class="export-summary-grid"></div>
+        </div>
+
+        <div class="card">
+          <div class="section-heading">
+            <div>
+              <h2>Preview</h2>
+              <p>Controleer de opbouw van het rapport voordat je exporteert.</p>
+            </div>
+          </div>
+          <div id="exportPreview" class="export-preview"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.local.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
