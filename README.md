@@ -7,6 +7,7 @@ Mobielvriendelijke webapp voor scouting-spellen met teams, tijdscores, klassemen
 - `index.html`
 - `style.css`
 - `app.js`
+- `config.js`
 - `supabase-setup.sql`
 - `config.example.js`
 
@@ -26,3 +27,7 @@ Open `index.html` in een browser.
    - `Confirm email` uit
 
 `config.local.js` staat in `.gitignore` en hoort niet in een publieke repo.
+
+## GitHub Pages
+
+De repo bevat een automatische GitHub Pages workflow. Na pushen naar `main` wordt de site gepubliceerd via GitHub Actions.
